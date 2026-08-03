@@ -1,0 +1,7 @@
+1. Admin Login
+username : Madhavendra Nijai
+Passward : Madhu@03
+
+2. Agent Login
+email : qwe@gmail.com
+Passward : qwe@123

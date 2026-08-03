@@ -1,0 +1,28 @@
+const express = require('express');
+const cors = require('cors');
+const authRoutes = require('./routes/auth');
+const adminRoutes = require('./routes/admin');
+const adminAuthRoutes = require('./routes/adminAuth');
+
+const app = express();
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/admin-auth', adminAuthRoutes);
+
+// Simple root test route to verify server status in browser
+app.get('/', (req, res) => {
+  res.send('PolicyNest Backend Server is running successfully!');
+});
+
+// Port configuration
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
+});
