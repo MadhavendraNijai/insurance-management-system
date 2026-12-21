@@ -46,58 +46,22 @@ export default function PolicyPage() {
     agreedToTerms: false
   });
 
-  const policies = [
-    {
-      id: 'POL-H1',
-      title: 'Gold Shield Health Edition',
-      category: 'HEALTH',
-      premium: '₹1,999/mo',
-      coverage: '₹5,00,000',
-      badge: 'POPULAR',
-      badgeColor: 'bg-rose-950/80 text-rose-400 border-rose-800/50',
-      features: ['Cashless Hospitalization', 'Zero Deductible', 'Free Annual Checkup', '24/7 Teleconsultation']
-    },
-    {
-      id: 'POL-H2',
-      title: 'Platinum Family Cover',
-      category: 'HEALTH',
-      premium: '₹3,499/mo',
-      coverage: '₹15,00,000',
-      badge: 'BEST VALUE',
-      badgeColor: 'bg-pink-950/80 text-pink-400 border-pink-800/50',
-      features: ['Covers up to 6 Members', 'Maternity Benefit', 'Pre & Post Hospitalization', 'Global Emergency Care']
-    },
-    {
-      id: 'POL-A1',
-      title: 'Auto Secure Gold',
-      category: 'AUTO',
-      premium: '₹1,299/mo',
-      coverage: '₹2,50,000',
-      badge: 'NEW',
-      badgeColor: 'bg-rose-950/80 text-rose-400 border-rose-800/50',
-      features: ['Zero Depreciation', '24x7 Roadside Assistance', 'Engine Protection', 'Consumables Cover']
-    },
-    {
-      id: 'POL-L1',
-      title: 'LifeGuard Term Protect',
-      category: 'LIFE',
-      premium: '₹2,499/mo',
-      coverage: '₹10,00,000',
-      badge: 'LONG TERM',
-      badgeColor: 'bg-amber-950/80 text-amber-400 border-amber-800/50',
-      features: ['100% Payout on Illness', 'Tax Benefit Sec 80C', 'Accidental Death Cover', 'Flexible Term Options']
-    },
-    {
-      id: 'POL-P1',
-      title: 'Home Shield Estate',
-      category: 'PROPERTY',
-      premium: '₹1,499/mo',
-      coverage: '₹20,00,000',
-      badge: 'ESSENTIAL',
-      badgeColor: 'bg-blue-950/80 text-blue-400 border-blue-800/50',
-      features: ['Fire & Natural Disaster', 'Theft & Burglary Shield', 'Temporary Relocation', 'Structure & Contents']
-    }
-  ];
+  const [policies, setPolicies] = useState([]);
+
+  useEffect(() => {
+    const fetchPolicies = async () => {
+      try {
+        const response = await fetch('http://localhost:5000/api/policies');
+        const data = await response.json();
+        if (response.ok && Array.isArray(data)) {
+          setPolicies(data);
+        }
+      } catch (err) {
+        console.error('Error fetching policies:', err);
+      }
+    };
+    fetchPolicies();
+  }, []);
 
   const handleApplyClick = (policy) => {
     if (isAuthenticated) {
@@ -115,7 +79,7 @@ export default function PolicyPage() {
     }
   };
 
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
     if (!formData.nomineeName) {
       alert('Please fill in the Nominee Name.');
@@ -126,8 +90,21 @@ export default function PolicyPage() {
       return;
     }
 
-    const newApplication = {
+    const storedUser = JSON.parse(localStorage.getItem('user') || localStorage.getItem('loggedInUser') || '{}');
+    const activeUser = user || storedUser;
+    const customerName = activeUser?.name || activeUser?.username || activeUser?.email || 'Customer';
+    const customerEmail = activeUser?.email || '';
+
+    if (!customerEmail) {
+      alert('Please log in with a valid customer account before applying.');
+      return;
+    }
+
+    const payload = {
       applicationId: `APP-${Math.floor(100000 + Math.random() * 900000)}`,
+      customerId: activeUser?.id || null,
+      customerName,
+      customerEmail,
       policyId: selectedPolicy.id,
       policyTitle: selectedPolicy.title,
       category: selectedPolicy.category,
@@ -140,18 +117,29 @@ export default function PolicyPage() {
         day: '2-digit',
         month: 'short',
         year: 'numeric'
-      }),
-      status: 'Pending Approval',
-      claimStatus: 'Active - Eligible for Claim'
+      })
     };
 
-    const existingApplications = JSON.parse(localStorage.getItem('userApplications') || '[]');
-    const updatedApplications = [newApplication, ...existingApplications];
-    localStorage.setItem('userApplications', JSON.stringify(updatedApplications));
+    try {
+      const response = await fetch('http://localhost:5000/api/claims', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
 
-    alert(`Success! Application for ${selectedPolicy.title} submitted.`);
-    setSelectedPolicy(null);
-    navigate('/customer-dashboard');
+      if (!response.ok) {
+        alert(data.message || 'Failed to submit application.');
+        return;
+      }
+
+      alert(`Success! Application for ${selectedPolicy.title} submitted.`);
+      setSelectedPolicy(null);
+      navigate('/customer-dashboard');
+    } catch (err) {
+      console.error('Application submission error:', err);
+      alert('Unable to connect to server. Please make sure the backend is running.');
+    }
   };
 
   const filteredPolicies = policies.filter((p) => {

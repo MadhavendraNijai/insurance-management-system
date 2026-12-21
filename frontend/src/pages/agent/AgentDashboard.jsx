@@ -17,17 +17,26 @@ import {
   Send,
   UserPlus,
   Edit,
-  Trash2
+  Trash2,
+  Eye,
+  EyeOff
 } from 'lucide-react';
+import ClaimsManagementPanel from '../../components/ClaimsManagementPanel';
+import DashboardAnalyticsPanel from '../../components/DashboardAnalyticsPanel';
+import PolicyManagementPanel from '../../components/PolicyManagementPanel';
 
 const AgentDashboard = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('Customers');
+  const [activeTab, setActiveTab] = useState('Dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [notification, setNotification] = useState('');
 
   const [customers, setCustomers] = useState([]);
+  const [claims, setClaims] = useState([]);
+  const [claimsLoading, setClaimsLoading] = useState(true);
+  const [policies, setPolicies] = useState([]);
+  const [policiesLoading, setPoliciesLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [agentName, setAgentName] = useState('Agent Portal');
 
@@ -37,6 +46,8 @@ const AgentDashboard = () => {
   
   // Form Data States
   const [formData, setFormData] = useState({ id: '', name: '', email: '', phone: '', password: '' });
+  const [visibleCustomerPasswords, setVisibleCustomerPasswords] = useState({});
+  const [showEditPassword, setShowEditPassword] = useState(false);
 
   useEffect(() => {
     // 1. AUTHENTICATION & ROLE CHECK
@@ -58,6 +69,8 @@ const AgentDashboard = () => {
     // Optional: Verify token with backend to ensure the agent wasn't deleted/disabled by admin
     verifyAgentSession(token);
     fetchCustomers();
+    fetchClaims();
+    fetchPolicies();
   }, [navigate]);
 
   // Optional backend verification function
@@ -87,6 +100,39 @@ const AgentDashboard = () => {
     }
   };
 
+  const fetchClaims = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get('http://localhost:5000/api/claims', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (Array.isArray(response.data)) setClaims(response.data);
+    } catch (err) {
+      console.error('Error fetching claims:', err);
+    } finally {
+      setClaimsLoading(false);
+    }
+  };
+
+  const fetchPolicies = async () => {
+    try {
+      const response = await axios.get('http://localhost:5000/api/policies');
+      if (Array.isArray(response.data)) setPolicies(response.data);
+    } catch (err) {
+      console.error('Error fetching policies:', err);
+    } finally {
+      setPoliciesLoading(false);
+    }
+  };
+
+  const handleClaimUpdated = (updatedApp) => {
+    setClaims((prev) =>
+      prev.map((item) =>
+        item.applicationId === updatedApp.applicationId ? updatedApp : item
+      )
+    );
+  };
+
   const handleLogout = () => {
     localStorage.clear();
     navigate('/agent-login');
@@ -98,9 +144,23 @@ const AgentDashboard = () => {
     setIsAddModalOpen(true);
   };
 
+  const toggleCustomerPasswordVisibility = (custId) => {
+    setVisibleCustomerPasswords((prev) => ({
+      ...prev,
+      [custId]: !prev[custId]
+    }));
+  };
+
   // 2. OPEN EDIT MODAL
   const openEditModal = (cust) => {
-    setFormData({ id: cust.id, name: cust.name, email: cust.email, phone: cust.phone, password: '' });
+    setFormData({
+      id: cust.id,
+      name: cust.name,
+      email: cust.email,
+      phone: cust.phone,
+      password: cust.password || ''
+    });
+    setShowEditPassword(false);
     setIsEditModalOpen(true);
   };
 
@@ -169,8 +229,8 @@ const AgentDashboard = () => {
   const navItems = [
     { name: 'Dashboard', icon: LayoutDashboard },
     { name: 'Customers', icon: Users, badge: customers.length.toString() },
-    { name: 'Claims', icon: FileCheck, badge: '5' },
-    { name: 'Policy', icon: ShieldCheck },
+    { name: 'Claims', icon: FileCheck, badge: claims.length.toString() },
+    { name: 'Policy', icon: ShieldCheck, badge: policies.length.toString() },
   ];
 
   return (
@@ -340,7 +400,23 @@ const AgentDashboard = () => {
                             </div>
                           </td>
                           <td className="py-4 px-4">
-                            <span className="font-mono text-slate-400 text-xs tracking-widest">••••••••</span>
+                            <div className="flex items-center gap-2 text-xs">
+                              <span className="font-mono text-slate-200">
+                                {cust.password
+                                  ? (visibleCustomerPasswords[cust.id] ? cust.password : '••••••••')
+                                  : 'Not saved'}
+                              </span>
+                              {cust.password && (
+                                <button
+                                  type="button"
+                                  onClick={() => toggleCustomerPasswordVisibility(cust.id)}
+                                  className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-blue-400 transition cursor-pointer"
+                                  title={visibleCustomerPasswords[cust.id] ? 'Hide Password' : 'Show Password'}
+                                >
+                                  {visibleCustomerPasswords[cust.id] ? <EyeOff size={14} /> : <Eye size={14} />}
+                                </button>
+                              )}
+                            </div>
                           </td>
                           <td className="py-4 px-4 text-center">
                             <span className="inline-block bg-slate-800 px-2.5 py-1 rounded-full text-xs font-semibold text-blue-300 border border-slate-700">
@@ -384,24 +460,35 @@ const AgentDashboard = () => {
           )}
 
           {activeTab === 'Dashboard' && (
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-              <h3 className="text-lg font-semibold text-white mb-2">Agent Overview</h3>
-              <p className="text-slate-400 text-sm">Select the Customers tab to manage records directly from PostgreSQL.</p>
-            </div>
+            <DashboardAnalyticsPanel
+              role="agent"
+              customers={customers}
+              claims={claims}
+            />
           )}
 
           {activeTab === 'Claims' && (
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-              <h3 className="text-lg font-semibold text-white mb-2">System Claims</h3>
-              <p className="text-slate-400 text-sm">Customer claim requests will show here.</p>
-            </div>
+            <ClaimsManagementPanel
+              claims={claims}
+              loading={claimsLoading}
+              searchTerm={searchTerm}
+              actorRole="agent"
+              actorName={agentName}
+              onClaimUpdated={handleClaimUpdated}
+              onNotify={(msg) => {
+                setNotification(msg);
+                setTimeout(() => setNotification(''), 4000);
+              }}
+            />
           )}
 
           {activeTab === 'Policy' && (
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-              <h3 className="text-lg font-semibold text-white mb-2">Policy Catalog</h3>
-              <p className="text-slate-400 text-sm">Available insurance plans catalog.</p>
-            </div>
+            <PolicyManagementPanel
+              policies={policies}
+              loading={policiesLoading}
+              searchTerm={searchTerm}
+              canManage={false}
+            />
           )}
 
         </main>
@@ -524,14 +611,24 @@ const AgentDashboard = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase` uppercase mb-1">New Password (Optional)</label>
-                <input 
-                  type="password" 
-                  value={formData.password} 
-                  onChange={(e) => setFormData({...formData, password: e.target.value})}
-                  placeholder="Leave blank to keep existing password"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-blue-500"
-                />
+                <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">Customer Password</label>
+                <div className="relative">
+                  <input 
+                    type={showEditPassword ? 'text' : 'password'}
+                    value={formData.password} 
+                    onChange={(e) => setFormData({...formData, password: e.target.value})}
+                    placeholder="Leave blank to keep existing password"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-3.5 pr-10 py-2.5 text-sm text-slate-200 font-mono focus:outline-none focus:border-blue-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowEditPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-400 cursor-pointer"
+                    title={showEditPassword ? 'Hide Password' : 'Show Password'}
+                  >
+                    {showEditPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
                 <button 

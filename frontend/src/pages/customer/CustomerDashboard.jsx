@@ -10,31 +10,35 @@ export default function CustomerDashboard() {
   const [selectedClaim, setSelectedClaim] = useState(null);
 
   useEffect(() => {
-    // 1. Get current logged-in user info (adjust key based on your auth implementation, e.g., 'user', 'loggedInUser', etc.)
-    const currentUser = JSON.parse(localStorage.getItem('user') || localStorage.getItem('loggedInUser') || '{}');
-    const userEmail = currentUser?.email || currentUser?.username || '';
+    const fetchApplications = async () => {
+      const currentUser = JSON.parse(localStorage.getItem('user') || localStorage.getItem('loggedInUser') || '{}');
+      const userEmail = currentUser?.email || '';
 
-    // 2. Load all saved applications
-    const allApps = JSON.parse(localStorage.getItem('userApplications') || '[]');
-
-    // 3. Filter applications strictly matching the logged-in user's email/identifier, 
-    // or fallback to matching user name if stored directly in the application object.
-    const userFilteredApps = allApps.filter(app => {
-      if (app.userEmail && userEmail) {
-        return app.userEmail.toLowerCase() === userEmail.toLowerCase();
+      try {
+        const url = userEmail
+          ? `http://localhost:5000/api/claims?email=${encodeURIComponent(userEmail)}`
+          : 'http://localhost:5000/api/claims';
+        const response = await fetch(url);
+        const data = await response.json();
+        if (response.ok && Array.isArray(data)) {
+          setApplications(data);
+        }
+      } catch (err) {
+        console.error('Failed to load customer applications:', err);
       }
-      // Fallback check if user identifier is stored under userEmail / email property
-      return true; // If no user field exists yet, make sure your application save logic includes userEmail.
-    });
+    };
 
-    setApplications(userFilteredApps);
+    fetchApplications();
   }, []);
 
   const getStatusBadge = (status) => {
     switch (status) {
       case 'Approved':
         return 'bg-emerald-950/80 text-emerald-400 border-emerald-800/50';
+      case 'Claimed':
+        return 'bg-blue-950/80 text-blue-400 border-blue-800/50';
       case 'Pending Approval':
+      case 'Under Review':
         return 'bg-amber-950/80 text-amber-400 border-amber-800/50';
       case 'Rejected':
         return 'bg-rose-950/80 text-rose-400 border-rose-800/50';
@@ -174,20 +178,46 @@ export default function CustomerDashboard() {
                     </div>
 
                     {/* Step 3 */}
-                    <div className="relative pl-8 flex items-start gap-2 opacity-50">
-                      <div className="absolute left-1 top-0.5 w-4 h-4 rounded-full bg-slate-700 border-2 border-[#0b1120]" />
+                    <div className={`relative pl-8 flex items-start gap-2 ${['Claimed', 'Under Review', 'Approved', 'Rejected'].includes(selectedClaim.claimStatus) ? '' : 'opacity-50'}`}>
+                      <div className={`absolute left-1 top-0.5 w-4 h-4 rounded-full border-2 border-[#0b1120] flex items-center justify-center ${
+                        ['Claimed', 'Under Review', 'Approved', 'Rejected'].includes(selectedClaim.claimStatus) ? 'bg-blue-500' : 'bg-slate-700'
+                      }`}>
+                        {['Claimed', 'Under Review', 'Approved', 'Rejected'].includes(selectedClaim.claimStatus) && (
+                          <CheckCircle2 className="w-3 h-3 text-slate-950" />
+                        )}
+                      </div>
                       <div>
-                        <p className="font-bold text-slate-400">Policy Issued / Active</p>
-                        <p className="text-[10px] text-slate-500">Pending verification</p>
+                        <p className={`font-bold ${['Claimed', 'Under Review', 'Approved', 'Rejected'].includes(selectedClaim.claimStatus) ? 'text-blue-400' : 'text-slate-400'}`}>
+                          Claim Initiated
+                        </p>
+                        <p className="text-[10px] text-slate-500">
+                          {selectedClaim.claimedByRole
+                            ? `By ${selectedClaim.claimedByName || selectedClaim.claimedByRole} (${selectedClaim.claimedByRole.toUpperCase()})`
+                            : 'Pending agent/admin claim'}
+                        </p>
                       </div>
                     </div>
 
                     {/* Step 4 */}
-                    <div className="relative pl-8 flex items-start gap-2 opacity-50">
-                      <div className="absolute left-1 top-0.5 w-4 h-4 rounded-full bg-slate-700 border-2 border-[#0b1120]" />
+                    <div className={`relative pl-8 flex items-start gap-2 ${['Approved', 'Rejected'].includes(selectedClaim.claimStatus) ? '' : 'opacity-50'}`}>
+                      <div className={`absolute left-1 top-0.5 w-4 h-4 rounded-full border-2 border-[#0b1120] flex items-center justify-center ${
+                        selectedClaim.claimStatus === 'Approved' ? 'bg-emerald-500' :
+                        selectedClaim.claimStatus === 'Rejected' ? 'bg-rose-500' : 'bg-slate-700'
+                      }`} />
                       <div>
-                        <p className="font-bold text-slate-400">Claim Settlement Ready</p>
-                        <p className="text-[10px] text-slate-500">In case of claims</p>
+                        <p className={`font-bold ${
+                          selectedClaim.claimStatus === 'Approved' ? 'text-emerald-400' :
+                          selectedClaim.claimStatus === 'Rejected' ? 'text-rose-400' : 'text-slate-400'
+                        }`}>
+                          {selectedClaim.claimStatus === 'Approved' ? 'Claim Approved' :
+                           selectedClaim.claimStatus === 'Rejected' ? 'Claim Rejected' : 'Claim Settlement Ready'}
+                        </p>
+                        <p className="text-[10px] text-slate-500">
+                          {selectedClaim.claimAmount ? `Amount: ${selectedClaim.claimAmount}` : 'In case of claims'}
+                        </p>
+                        {selectedClaim.claimReason && (
+                          <p className="text-[10px] text-slate-400 mt-0.5">Reason: {selectedClaim.claimReason}</p>
+                        )}
                       </div>
                     </div>
 

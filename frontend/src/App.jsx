@@ -12,6 +12,7 @@ import AgentDashboard from './pages/agent/AgentDashboard';
 import AgentLogin from './pages/agent/AgentLogin';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminLogin from './pages/admin/AdminLogin';
+import AdminProtectedRoute from './components/AdminProtectedRoute';
 
 export default function App() {
   return (
@@ -29,7 +30,14 @@ export default function App() {
             <Route path="/contact" element={<ContactUs />} />
             <Route path="/agent-dashboard" element={<AgentDashboard />} />
             <Route path="/agent-login" element={<AgentLogin />} />
-            <Route path="/admin-dashboard" element={<AdminDashboard />} />
+            <Route
+              path="/admin-dashboard"
+              element={
+                <AdminProtectedRoute>
+                  <AdminDashboard />
+                </AdminProtectedRoute>
+              }
+            />
             <Route path="/admin-login" element={<AdminLogin />} />
             {/* Catch-all Fallback */}
             <Route path="*" element={<CustomerIndex />} />

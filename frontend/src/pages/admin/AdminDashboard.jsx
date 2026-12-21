@@ -15,12 +15,19 @@ import {
   KeyRound,
   Send,
   Briefcase,
-  UserCheck
+  UserCheck,
+  Edit,
+  Trash2,
+  Eye,
+  EyeOff
 } from 'lucide-react';
+import ClaimsManagementPanel from '../../components/ClaimsManagementPanel';
+import DashboardAnalyticsPanel from '../../components/DashboardAnalyticsPanel';
+import PolicyManagementPanel from '../../components/PolicyManagementPanel';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('Customers');
+  const [activeTab, setActiveTab] = useState('Dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [notification, setNotification] = useState('');
@@ -28,11 +35,23 @@ const AdminDashboard = () => {
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({ name: '', email: '', phone: '', password: '', role: 'Senior Underwriter' });
+  const [isEditCustomerModalOpen, setIsEditCustomerModalOpen] = useState(false);
+  const [editCustomerData, setEditCustomerData] = useState({ id: '', name: '', email: '', phone: '', status: 'Active', password: '' });
+  const [visibleCustomerPasswords, setVisibleCustomerPasswords] = useState({});
+  const [showEditCustomerPassword, setShowEditCustomerPassword] = useState(false);
+  const [isEditAgentModalOpen, setIsEditAgentModalOpen] = useState(false);
+  const [editAgentData, setEditAgentData] = useState({ id: '', name: '', email: '', phone: '', status: 'Active', password: '' });
+  const [visibleAgentPasswords, setVisibleAgentPasswords] = useState({});
+  const [showEditAgentPassword, setShowEditAgentPassword] = useState(false);
 
   // Live data states from PostgreSQL tables
   const [customers, setCustomers] = useState([]);
   const [agents, setAgents] = useState([]);
   const [employees, setEmployees] = useState([]);
+  const [claims, setClaims] = useState([]);
+  const [claimsLoading, setClaimsLoading] = useState(true);
+  const [policies, setPolicies] = useState([]);
+  const [policiesLoading, setPoliciesLoading] = useState(true);
 
   // ==========================================
   // SECURITY CHECK & INITIAL DATA FETCH
@@ -50,6 +69,8 @@ const AdminDashboard = () => {
     fetchCustomers();
     fetchAgents();
     fetchEmployees();
+    fetchClaims();
+    fetchPolicies();
   }, [navigate]);
 
   const fetchCustomers = async () => {
@@ -89,6 +110,41 @@ const AdminDashboard = () => {
     } catch (error) {
       console.error('Failed to fetch employees:', error);
     }
+  };
+
+  const fetchClaims = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch('http://localhost:5000/api/claims', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (response.ok && Array.isArray(data)) setClaims(data);
+    } catch (error) {
+      console.error('Failed to fetch claims:', error);
+    } finally {
+      setClaimsLoading(false);
+    }
+  };
+
+  const fetchPolicies = async () => {
+    try {
+      const response = await fetch('http://localhost:5000/api/policies');
+      const data = await response.json();
+      if (response.ok && Array.isArray(data)) setPolicies(data);
+    } catch (error) {
+      console.error('Failed to fetch policies:', error);
+    } finally {
+      setPoliciesLoading(false);
+    }
+  };
+
+  const handleClaimUpdated = (updatedApp) => {
+    setClaims((prev) =>
+      prev.map((item) =>
+        item.applicationId === updatedApp.applicationId ? updatedApp : item
+      )
+    );
   };
 
   // Handle Logout
@@ -158,6 +214,152 @@ const AdminDashboard = () => {
     setTimeout(() => setNotification(''), 4000);
   };
 
+  const toggleCustomerPasswordVisibility = (custId) => {
+    setVisibleCustomerPasswords((prev) => ({
+      ...prev,
+      [custId]: !prev[custId]
+    }));
+  };
+
+  const openEditCustomerModal = (cust) => {
+    setEditCustomerData({
+      id: cust.id,
+      name: cust.name || '',
+      email: cust.email || '',
+      phone: cust.phone || '',
+      status: cust.status || 'Active',
+      password: cust.password || ''
+    });
+    setShowEditCustomerPassword(false);
+    setIsEditCustomerModalOpen(true);
+  };
+
+  const handleEditCustomerSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`http://localhost:5000/api/admin/customers/${editCustomerData.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(editCustomerData)
+      });
+      const data = await response.json();
+      if (response.ok) {
+        setCustomers((prev) =>
+          prev.map((c) => (c.id === editCustomerData.id ? data.customer : c))
+        );
+        setNotification(data.message);
+        setIsEditCustomerModalOpen(false);
+      } else {
+        alert(data.message || 'Failed to update customer.');
+      }
+    } catch (err) {
+      console.error('Error updating customer:', err);
+      alert('Server error while updating customer.');
+    }
+    setTimeout(() => setNotification(''), 4000);
+  };
+
+  const handleDeleteCustomer = async (id, name) => {
+    if (!window.confirm(`Are you sure you want to delete customer "${name}"?`)) return;
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`http://localhost:5000/api/admin/customers/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        setCustomers((prev) => prev.filter((c) => c.id !== id));
+        setNotification(data.message);
+      } else {
+        alert(data.message || 'Failed to delete customer.');
+      }
+    } catch (err) {
+      console.error('Error deleting customer:', err);
+      alert('Server error while deleting customer.');
+    }
+    setTimeout(() => setNotification(''), 4000);
+  };
+
+  const toggleAgentPasswordVisibility = (agentId) => {
+    setVisibleAgentPasswords((prev) => ({
+      ...prev,
+      [agentId]: !prev[agentId]
+    }));
+  };
+
+  const openEditAgentModal = (agent) => {
+    setEditAgentData({
+      id: agent.id,
+      name: agent.name || '',
+      email: agent.email || '',
+      phone: agent.phone || '',
+      status: agent.status || 'Active',
+      password: agent.password || ''
+    });
+    setShowEditAgentPassword(false);
+    setIsEditAgentModalOpen(true);
+  };
+
+  const handleEditAgentSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`http://localhost:5000/api/admin/agents/${editAgentData.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(editAgentData)
+      });
+      const data = await response.json();
+      if (response.ok) {
+        setAgents((prev) =>
+          prev.map((a) => (a.id === editAgentData.id ? data.agent : a))
+        );
+        setNotification(data.message);
+        setIsEditAgentModalOpen(false);
+      } else {
+        alert(data.message || 'Failed to update agent.');
+      }
+    } catch (err) {
+      console.error('Error updating agent:', err);
+      alert('Server error while updating agent.');
+    }
+    setTimeout(() => setNotification(''), 4000);
+  };
+
+  const handleDeleteAgent = async (id, name) => {
+    if (!window.confirm(`Are you sure you want to delete agent "${name}"?`)) return;
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`http://localhost:5000/api/admin/agents/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        setAgents((prev) => prev.filter((a) => a.id !== id));
+        setNotification(data.message);
+      } else {
+        alert(data.message || 'Failed to delete agent.');
+      }
+    } catch (err) {
+      console.error('Error deleting agent:', err);
+      alert('Server error while deleting agent.');
+    }
+    setTimeout(() => setNotification(''), 4000);
+  };
+
   // Search filters
   const filteredCustomers = customers.filter(cust => 
     cust.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -179,8 +381,8 @@ const AdminDashboard = () => {
     { name: 'Customers', icon: Users, badge: customers.length.toString() },
     { name: 'Agents', icon: UserCheck, badge: agents.length.toString() },
     { name: 'Employees', icon: Briefcase, badge: employees.length.toString() },
-    { name: 'Claims', icon: FileCheck, badge: '5' },
-    { name: 'Policy', icon: ShieldCheck },
+    { name: 'Claims', icon: FileCheck, badge: claims.length.toString() },
+    { name: 'Policy', icon: ShieldCheck, badge: policies.length.toString() },
   ];
 
   return (
@@ -301,59 +503,169 @@ const AdminDashboard = () => {
           )}
 
           {/* TABLES RENDERING */}
+          {activeTab === 'Dashboard' && (
+            <DashboardAnalyticsPanel
+              role="admin"
+              customers={customers}
+              claims={claims}
+              agents={agents}
+              employees={employees}
+            />
+          )}
+
           {activeTab === 'Customers' && (
             <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
-              <table className="w-full text-left text-sm text-slate-300">
-                <thead className="bg-slate-950/60 text-slate-400 uppercase text-xs border-b border-slate-800">
-                  <tr>
-                    <th className="py-3.5 px-4">ID</th>
-                    <th className="py-3.5 px-4">Name</th>
-                    <th className="py-3.5 px-4">Email</th>
-                    <th className="py-3.5 px-4">Password Link</th>
-                    <th className="py-3.5 px-4">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {filteredCustomers.map(cust => (
-                    <tr key={cust.id} className="hover:bg-slate-800/40">
-                      <td className="py-4 px-4 font-mono text-blue-400">CUST-{cust.id}</td>
-                      <td className="py-4 px-4 font-semibold text-white">{cust.name}</td>
-                      <td className="py-4 px-4 text-xs text-slate-300">{cust.email}</td>
-                      <td className="py-4 px-4"><button onClick={() => handleSendResetLink(cust.email, cust.name)} className="text-xs text-blue-400 hover:underline"><KeyRound size={12} className="inline" /> Send Link</button></td>
-                      <td className="py-4 px-4 text-emerald-400 text-xs"><CheckCircle size={12} className="inline mr-1" /> Active</td>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm text-slate-300">
+                  <thead className="bg-slate-950/60 text-slate-400 uppercase text-xs border-b border-slate-800">
+                    <tr>
+                      <th className="py-3.5 px-4">ID</th>
+                      <th className="py-3.5 px-4">Name</th>
+                      <th className="py-3.5 px-4">Email</th>
+                      <th className="py-3.5 px-4">Phone</th>
+                      <th className="py-3.5 px-4">Password</th>
+                      <th className="py-3.5 px-4">Password Link</th>
+                      <th className="py-3.5 px-4">Status</th>
+                      <th className="py-3.5 px-4 text-right">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {filteredCustomers.length > 0 ? filteredCustomers.map(cust => {
+                      const isCustPwVisible = Boolean(visibleCustomerPasswords[cust.id]);
+                      return (
+                        <tr key={cust.id} className="hover:bg-slate-800/40">
+                          <td className="py-4 px-4 font-mono text-blue-400 whitespace-nowrap">CUST-{cust.id}</td>
+                          <td className="py-4 px-4 font-semibold text-white">{cust.name}</td>
+                          <td className="py-4 px-4 text-xs text-slate-300">{cust.email}</td>
+                          <td className="py-4 px-4 text-xs text-slate-300">{cust.phone || 'N/A'}</td>
+                          <td className="py-4 px-4 text-xs">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-slate-200">
+                                {cust.password ? (isCustPwVisible ? cust.password : '••••••••') : 'Not saved'}
+                              </span>
+                              {cust.password && (
+                                <button
+                                  type="button"
+                                  onClick={() => toggleCustomerPasswordVisibility(cust.id)}
+                                  className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-blue-400 transition cursor-pointer"
+                                  title={isCustPwVisible ? 'Hide Password' : 'Show Password'}
+                                >
+                                  {isCustPwVisible ? <EyeOff size={14} /> : <Eye size={14} />}
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-4 px-4">
+                            <button onClick={() => handleSendResetLink(cust.email, cust.name)} className="text-xs text-blue-400 hover:underline cursor-pointer">
+                              <KeyRound size={12} className="inline" /> Send Link
+                            </button>
+                          </td>
+                          <td className="py-4 px-4 text-xs">
+                            <span className={cust.status === 'Inactive' ? 'text-rose-400' : 'text-emerald-400'}>
+                              <CheckCircle size={12} className="inline mr-1" /> {cust.status || 'Active'}
+                            </span>
+                          </td>
+                          <td className="py-4 px-4 text-right space-x-2 whitespace-nowrap">
+                            <button
+                              onClick={() => openEditCustomerModal(cust)}
+                              className="p-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-300 hover:text-white transition cursor-pointer"
+                              title="Edit Customer & Password"
+                            >
+                              <Edit size={15} />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteCustomer(cust.id, cust.name)}
+                              className="p-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-300 hover:text-white transition cursor-pointer"
+                              title="Delete Customer"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    }) : (
+                      <tr>
+                        <td colSpan="8" className="text-center py-8 text-slate-500">
+                          No customers found matching "{searchTerm}"
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
           {activeTab === 'Agents' && (
             <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
-              <table className="w-full text-left text-sm text-slate-300">
-                <thead className="bg-slate-950/60 text-slate-400 uppercase text-xs border-b border-slate-800">
-                  <tr>
-                    <th className="py-3.5 px-4">Agent ID</th>
-                    <th className="py-3.5 px-4">Name</th>
-                    <th className="py-3.5 px-4">Email</th>
-                    <th className="py-3.5 px-4">Phone</th>
-                    <th className="py-3.5 px-4">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {filteredAgents.length > 0 ? filteredAgents.map(agent => (
-                    <tr key={agent.id} className="hover:bg-slate-800/40">
-                      <td className="py-4 px-4 font-mono text-blue-400">AGNT-{agent.id}</td>
-                      <td className="py-4 px-4 font-semibold text-white">{agent.name}</td>
-                      <td className="py-4 px-4 text-xs text-slate-300">{agent.email}</td>
-                      <td className="py-4 px-4 text-xs text-slate-300">{agent.phone || 'N/A'}</td>
-                      <td className="py-4 px-4 text-emerald-400 text-xs"><CheckCircle size={12} className="inline mr-1" /> Active</td>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm text-slate-300">
+                  <thead className="bg-slate-950/60 text-slate-400 uppercase text-xs border-b border-slate-800">
+                    <tr>
+                      <th className="py-3.5 px-4">Agent ID</th>
+                      <th className="py-3.5 px-4">Name</th>
+                      <th className="py-3.5 px-4">Email</th>
+                      <th className="py-3.5 px-4">Phone</th>
+                      <th className="py-3.5 px-4">Password</th>
+                      <th className="py-3.5 px-4">Status</th>
+                      <th className="py-3.5 px-4 text-right">Actions</th>
                     </tr>
-                  )) : (
-                    <tr><td colSpan="5" className="text-center py-8 text-slate-500">No agents found. Click "Add Agent" to register one.</td></tr>
-                  )}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {filteredAgents.length > 0 ? filteredAgents.map(agent => {
+                      const isVisible = Boolean(visibleAgentPasswords[agent.id]);
+                      return (
+                        <tr key={agent.id} className="hover:bg-slate-800/40">
+                          <td className="py-4 px-4 font-mono text-blue-400 whitespace-nowrap">AGNT-{agent.id}</td>
+                          <td className="py-4 px-4 font-semibold text-white">{agent.name}</td>
+                          <td className="py-4 px-4 text-xs text-slate-300">{agent.email}</td>
+                          <td className="py-4 px-4 text-xs text-slate-300">{agent.phone || 'N/A'}</td>
+                          <td className="py-4 px-4 text-xs">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-slate-200">
+                                {agent.password ? (isVisible ? agent.password : '••••••••') : 'Not saved'}
+                              </span>
+                              {agent.password && (
+                                <button
+                                  type="button"
+                                  onClick={() => toggleAgentPasswordVisibility(agent.id)}
+                                  className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-blue-400 transition cursor-pointer"
+                                  title={isVisible ? 'Hide Password' : 'Show Password'}
+                                >
+                                  {isVisible ? <EyeOff size={14} /> : <Eye size={14} />}
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-4 px-4 text-xs">
+                            <span className={agent.status === 'Inactive' ? 'text-rose-400' : 'text-emerald-400'}>
+                              <CheckCircle size={12} className="inline mr-1" /> {agent.status || 'Active'}
+                            </span>
+                          </td>
+                          <td className="py-4 px-4 text-right space-x-2 whitespace-nowrap">
+                            <button
+                              onClick={() => openEditAgentModal(agent)}
+                              className="p-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-300 hover:text-white transition cursor-pointer"
+                              title="Edit Agent & Password"
+                            >
+                              <Edit size={15} />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteAgent(agent.id, agent.name)}
+                              className="p-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-300 hover:text-white transition cursor-pointer"
+                              title="Delete Agent"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    }) : (
+                      <tr><td colSpan="7" className="text-center py-8 text-slate-500">No agents found. Click "Add Agent" to register one.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
@@ -380,6 +692,35 @@ const AdminDashboard = () => {
                 </tbody>
               </table>
             </div>
+          )}
+
+          {activeTab === 'Claims' && (
+            <ClaimsManagementPanel
+              claims={claims}
+              loading={claimsLoading}
+              searchTerm={searchTerm}
+              actorRole="admin"
+              actorName="Admin Portal"
+              onClaimUpdated={handleClaimUpdated}
+              onNotify={(msg) => {
+                setNotification(msg);
+                setTimeout(() => setNotification(''), 4000);
+              }}
+            />
+          )}
+
+          {activeTab === 'Policy' && (
+            <PolicyManagementPanel
+              policies={policies}
+              loading={policiesLoading}
+              searchTerm={searchTerm}
+              canManage={true}
+              onPoliciesChanged={setPolicies}
+              onNotify={(msg) => {
+                setNotification(msg);
+                setTimeout(() => setNotification(''), 4000);
+              }}
+            />
           )}
         </main>
       </div>
@@ -446,6 +787,192 @@ const AdminDashboard = () => {
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
                 <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 rounded-lg text-sm text-slate-400 hover:bg-slate-800 transition">Cancel</button>
                 <button type="submit" className="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg text-sm font-medium transition shadow-lg shadow-blue-600/20">Save Record</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT CUSTOMER MODAL */}
+      {isEditCustomerModalOpen && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-800">
+              <h3 className="font-bold text-lg text-white">Edit Customer (CUST-{editCustomerData.id})</h3>
+              <button onClick={() => setIsEditCustomerModalOpen(false)} className="text-slate-400 hover:text-white cursor-pointer">
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleEditCustomerSubmit} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={editCustomerData.name}
+                  onChange={(e) => setEditCustomerData({ ...editCustomerData, name: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Email Address</label>
+                <input
+                  type="email"
+                  required
+                  value={editCustomerData.email}
+                  onChange={(e) => setEditCustomerData({ ...editCustomerData, email: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Phone Number</label>
+                <input
+                  type="text"
+                  value={editCustomerData.phone}
+                  onChange={(e) => setEditCustomerData({ ...editCustomerData, phone: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Status</label>
+                <select
+                  value={editCustomerData.status}
+                  onChange={(e) => setEditCustomerData({ ...editCustomerData, status: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                >
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Customer Password</label>
+                <div className="relative">
+                  <input
+                    type={showEditCustomerPassword ? 'text' : 'password'}
+                    value={editCustomerData.password}
+                    onChange={(e) => setEditCustomerData({ ...editCustomerData, password: e.target.value })}
+                    placeholder="Leave blank to keep existing password"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-3 pr-10 py-2 text-sm text-white font-mono focus:outline-none focus:border-blue-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowEditCustomerPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-400 cursor-pointer"
+                    title={showEditCustomerPassword ? 'Hide Password' : 'Show Password'}
+                  >
+                    {showEditCustomerPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIsEditCustomerModalOpen(false)}
+                  className="px-4 py-2 rounded-lg text-sm text-slate-400 hover:bg-slate-800 transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg text-sm font-medium transition shadow-lg shadow-blue-600/20 cursor-pointer"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT AGENT MODAL */}
+      {isEditAgentModalOpen && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-800">
+              <h3 className="font-bold text-lg text-white">Edit Agent (AGNT-{editAgentData.id})</h3>
+              <button onClick={() => setIsEditAgentModalOpen(false)} className="text-slate-400 hover:text-white cursor-pointer">
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleEditAgentSubmit} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={editAgentData.name}
+                  onChange={(e) => setEditAgentData({ ...editAgentData, name: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Email Address</label>
+                <input
+                  type="email"
+                  required
+                  value={editAgentData.email}
+                  onChange={(e) => setEditAgentData({ ...editAgentData, email: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Phone Number</label>
+                <input
+                  type="text"
+                  value={editAgentData.phone}
+                  onChange={(e) => setEditAgentData({ ...editAgentData, phone: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Status</label>
+                <select
+                  value={editAgentData.status}
+                  onChange={(e) => setEditAgentData({ ...editAgentData, status: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                >
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Agent Password</label>
+                <div className="relative">
+                  <input
+                    type={showEditAgentPassword ? 'text' : 'password'}
+                    value={editAgentData.password}
+                    onChange={(e) => setEditAgentData({ ...editAgentData, password: e.target.value })}
+                    placeholder="Leave blank to keep existing password"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-3 pr-10 py-2 text-sm text-white font-mono focus:outline-none focus:border-blue-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowEditAgentPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-400 cursor-pointer"
+                    title={showEditAgentPassword ? 'Hide Password' : 'Show Password'}
+                  >
+                    {showEditAgentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIsEditAgentModalOpen(false)}
+                  className="px-4 py-2 rounded-lg text-sm text-slate-400 hover:bg-slate-800 transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg text-sm font-medium transition shadow-lg shadow-blue-600/20 cursor-pointer"
+                >
+                  Save Changes
+                </button>
               </div>
             </form>
           </div>
