@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
+const { verifyToken, authorizeRoles } = require('../middleware/auth');
 
 // Dedicated Admin Login Endpoint
 router.post('/login', async (req, res) => {
@@ -27,6 +28,18 @@ router.post('/login', async (req, res) => {
     console.error('Admin login error:', err);
     res.status(500).json({ message: 'Server error during admin login.' });
   }
+});
+
+// Verify Admin JWT Session
+router.get('/verify', verifyToken, authorizeRoles('admin'), (req, res) => {
+  return res.status(200).json({
+    valid: true,
+    user: {
+      id: req.user.id,
+      name: req.user.name,
+      role: req.user.role
+    }
+  });
 });
 
 module.exports = router;

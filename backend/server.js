@@ -3,6 +3,8 @@ const cors = require('cors');
 const authRoutes = require('./routes/auth');
 const adminRoutes = require('./routes/admin');
 const adminAuthRoutes = require('./routes/adminAuth');
+const claimsRoutes = require('./routes/claims');
+const policiesRoutes = require('./routes/policies');
 
 const app = express();
 
@@ -14,6 +16,8 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/admin-auth', adminAuthRoutes);
+app.use('/api/claims', claimsRoutes);
+app.use('/api/policies', policiesRoutes);
 
 // Simple root test route to verify server status in browser
 app.get('/', (req, res) => {

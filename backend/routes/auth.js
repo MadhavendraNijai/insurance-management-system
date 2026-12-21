@@ -23,10 +23,10 @@ router.post('/register', async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, saltRounds);
 
     const newUser = await pool.query(
-      `INSERT INTO users (name, email, password, phone, address, role) 
-       VALUES ($1, $2, $3, $4, $5, 'customer') 
+      `INSERT INTO users (name, email, password, plain_password, phone, address, role) 
+       VALUES ($1, $2, $3, $4, $5, $6, 'customer') 
        RETURNING id, name, email, role, phone, address`,
-      [name, email, hashedPassword, phone || null, address || null]
+      [name, email, hashedPassword, password, phone || null, address || null]
     );
 
     return res.status(201).json({
@@ -89,7 +89,10 @@ router.post('/login', async (req, res) => {
 router.get('/agent/customers', async (req, res) => {
   try {
     const result = await pool.query(
-      "SELECT id, name, email, phone, created_at AS registered_date, role FROM users WHERE role = 'customer' ORDER BY id DESC"
+      `SELECT id, name, email, phone, created_at AS registered_date, role,
+              COALESCE(status, 'Active') AS status,
+              COALESCE(plain_password, '') AS password
+       FROM users WHERE role = 'customer' ORDER BY id DESC`
     );
     res.status(200).json(result.rows);
   } catch (err) {
@@ -108,10 +111,12 @@ router.post('/agent/customers', async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, saltRounds);
 
     const result = await pool.query(
-      `INSERT INTO users (name, email, phone, password, role) 
-       VALUES ($1, $2, $3, $4, 'customer') 
-       RETURNING id, name, email, phone, created_at AS registered_date, role`,
-      [name, email, phone, hashedPassword]
+      `INSERT INTO users (name, email, phone, password, plain_password, role) 
+       VALUES ($1, $2, $3, $4, $5, 'customer') 
+       RETURNING id, name, email, phone, created_at AS registered_date, role,
+                 COALESCE(status, 'Active') AS status,
+                 COALESCE(plain_password, '') AS password`,
+      [name, email, phone, hashedPassword, password]
     );
 
     res.status(201).json({
@@ -137,18 +142,23 @@ router.put('/agent/customers/:id', async (req, res) => {
   try {
     let result;
     if (password && password.trim() !== '') {
-      const hashedPassword = await bcrypt.hash(password, 10);
+      const rawPassword = password.trim();
+      const hashedPassword = await bcrypt.hash(rawPassword, 10);
       result = await pool.query(
-        `UPDATE users SET name = $1, email = $2, phone = $3, password = $4 
-         WHERE id = $5 AND role = 'customer' 
-         RETURNING id, name, email, phone, created_at AS registered_date, role`,
-        [name, email, phone, hashedPassword, id]
+        `UPDATE users SET name = $1, email = $2, phone = $3, password = $4, plain_password = $5
+         WHERE id = $6 AND role = 'customer' 
+         RETURNING id, name, email, phone, created_at AS registered_date, role,
+                   COALESCE(status, 'Active') AS status,
+                   COALESCE(plain_password, '') AS password`,
+        [name, email, phone, hashedPassword, rawPassword, id]
       );
     } else {
       result = await pool.query(
         `UPDATE users SET name = $1, email = $2, phone = $3 
          WHERE id = $4 AND role = 'customer' 
-         RETURNING id, name, email, phone, created_at AS registered_date, role`,
+         RETURNING id, name, email, phone, created_at AS registered_date, role,
+                   COALESCE(status, 'Active') AS status,
+                   COALESCE(plain_password, '') AS password`,
         [name, email, phone, id]
       );
     }
@@ -163,6 +173,9 @@ router.put('/agent/customers/:id', async (req, res) => {
     });
   } catch (err) {
     console.error('Error updating customer:', err);
+    if (err.code === '23505') {
+      return res.status(400).json({ message: 'Email already exists.' });
+    }
     res.status(500).json({ message: 'Server error while updating customer.' });
   }
 });
