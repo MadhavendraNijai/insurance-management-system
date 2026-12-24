@@ -51,7 +51,7 @@ export default function PolicyPage() {
   useEffect(() => {
     const fetchPolicies = async () => {
       try {
-        const response = await fetch('http://localhost:5000/api/policies');
+        const response = await fetch('/api/policies');
         const data = await response.json();
         if (response.ok && Array.isArray(data)) {
           setPolicies(data);
@@ -121,7 +121,7 @@ export default function PolicyPage() {
     };
 
     try {
-      const response = await fetch('http://localhost:5000/api/claims', {
+      const response = await fetch('/api/claims', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)

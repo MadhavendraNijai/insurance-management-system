@@ -20,7 +20,7 @@ export default function AdminProtectedRoute({ children }) {
     let isMounted = true;
     const verifyAdmin = async () => {
       try {
-        const response = await fetch('http://localhost:5000/api/admin-auth/verify', {
+        const response = await fetch('/api/admin-auth/verify', {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (!isMounted) return;

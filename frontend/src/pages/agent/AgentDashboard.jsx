@@ -76,7 +76,7 @@ const AgentDashboard = () => {
   // Optional backend verification function
   const verifyAgentSession = async (token) => {
     try {
-      await axios.get('http://localhost:5000/api/auth/verify-agent', {
+      await axios.get('/api/auth/verify-agent', {
         headers: { Authorization: `Bearer ${token}` }
       });
     } catch (err) {
@@ -88,7 +88,7 @@ const AgentDashboard = () => {
   const fetchCustomers = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.get('http://localhost:5000/api/auth/agent/customers', {
+      const response = await axios.get('/api/auth/agent/customers', {
         headers: { Authorization: `Bearer ${token}` }
       });
       setCustomers(response.data);
@@ -103,7 +103,7 @@ const AgentDashboard = () => {
   const fetchClaims = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.get('http://localhost:5000/api/claims', {
+      const response = await axios.get('/api/claims', {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (Array.isArray(response.data)) setClaims(response.data);
@@ -116,7 +116,7 @@ const AgentDashboard = () => {
 
   const fetchPolicies = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/policies');
+      const response = await axios.get('/api/policies');
       if (Array.isArray(response.data)) setPolicies(response.data);
     } catch (err) {
       console.error('Error fetching policies:', err);
@@ -174,7 +174,7 @@ const AgentDashboard = () => {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.post('http://localhost:5000/api/auth/agent/customers', formData, {
+      const response = await axios.post('/api/auth/agent/customers', formData, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setCustomers([response.data.customer, ...customers]);
@@ -191,7 +191,7 @@ const AgentDashboard = () => {
     e.preventDefault();
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.put(`http://localhost:5000/api/auth/agent/customers/${formData.id}`, formData, {
+      const response = await axios.put(`/api/auth/agent/customers/${formData.id}`, formData, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setCustomers(customers.map(c => c.id === formData.id ? response.data.customer : c));
@@ -209,7 +209,7 @@ const AgentDashboard = () => {
 
     try {
       const token = localStorage.getItem('token');
-      await axios.delete(`http://localhost:5000/api/auth/agent/customers/${id}`, {
+      await axios.delete(`/api/auth/agent/customers/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setCustomers(customers.filter(c => c.id !== id));

@@ -16,7 +16,7 @@ const AgentLogin = () => {
 
     try {
       // FIXED URL: Added /auth to match server.js route configuration
-      const response = await fetch('http://localhost:5000/api/auth/agent/login', {
+      const response = await fetch('/api/auth/agent/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })

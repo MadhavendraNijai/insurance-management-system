@@ -76,7 +76,7 @@ const AdminDashboard = () => {
   const fetchCustomers = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5000/api/admin/customers', {
+      const response = await fetch('/api/admin/customers', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -89,7 +89,7 @@ const AdminDashboard = () => {
   const fetchAgents = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5000/api/admin/agents', {
+      const response = await fetch('/api/admin/agents', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -102,7 +102,7 @@ const AdminDashboard = () => {
   const fetchEmployees = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5000/api/admin/employees', {
+      const response = await fetch('/api/admin/employees', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -115,7 +115,7 @@ const AdminDashboard = () => {
   const fetchClaims = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5000/api/claims', {
+      const response = await fetch('/api/claims', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -129,7 +129,7 @@ const AdminDashboard = () => {
 
   const fetchPolicies = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/policies');
+      const response = await fetch('/api/policies');
       const data = await response.json();
       if (response.ok && Array.isArray(data)) setPolicies(data);
     } catch (error) {
@@ -159,9 +159,9 @@ const AdminDashboard = () => {
     let endpoint = '';
     const token = localStorage.getItem('token');
     
-    if (activeTab === 'Customers') endpoint = 'http://localhost:5000/api/admin/customers';
-    else if (activeTab === 'Agents') endpoint = 'http://localhost:5000/api/admin/agents';
-    else if (activeTab === 'Employees') endpoint = 'http://localhost:5000/api/admin/employees';
+    if (activeTab === 'Customers') endpoint = '/api/admin/customers';
+    else if (activeTab === 'Agents') endpoint = '/api/admin/agents';
+    else if (activeTab === 'Employees') endpoint = '/api/admin/employees';
 
     try {
       const response = await fetch(endpoint, {
@@ -194,7 +194,7 @@ const AdminDashboard = () => {
   const handleSendResetLink = async (email, name) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5000/api/admin/reset-password-link', {
+      const response = await fetch('/api/admin/reset-password-link', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -238,7 +238,7 @@ const AdminDashboard = () => {
     e.preventDefault();
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/admin/customers/${editCustomerData.id}`, {
+      const response = await fetch(`/api/admin/customers/${editCustomerData.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -267,7 +267,7 @@ const AdminDashboard = () => {
     if (!window.confirm(`Are you sure you want to delete customer "${name}"?`)) return;
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/admin/customers/${id}`, {
+      const response = await fetch(`/api/admin/customers/${id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -311,7 +311,7 @@ const AdminDashboard = () => {
     e.preventDefault();
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/admin/agents/${editAgentData.id}`, {
+      const response = await fetch(`/api/admin/agents/${editAgentData.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -340,7 +340,7 @@ const AdminDashboard = () => {
     if (!window.confirm(`Are you sure you want to delete agent "${name}"?`)) return;
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/admin/agents/${id}`, {
+      const response = await fetch(`/api/admin/agents/${id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`

@@ -16,8 +16,8 @@ export default function CustomerDashboard() {
 
       try {
         const url = userEmail
-          ? `http://localhost:5000/api/claims?email=${encodeURIComponent(userEmail)}`
-          : 'http://localhost:5000/api/claims';
+          ? `/api/claims?email=${encodeURIComponent(userEmail)}`
+          : '/api/claims';
         const response = await fetch(url);
         const data = await response.json();
         if (response.ok && Array.isArray(data)) {

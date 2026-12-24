@@ -58,7 +58,7 @@ export default function ClaimsManagementPanel({
     try {
       const token = localStorage.getItem('token');
       const response = await fetch(
-        `http://localhost:5000/api/claims/${encodeURIComponent(selectedClaim.applicationId)}/claim`,
+        `/api/claims/${encodeURIComponent(selectedClaim.applicationId)}/claim`,
         {
           method: 'PATCH',
           headers: {

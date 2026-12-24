@@ -92,8 +92,8 @@ export default function PolicyManagementPanel({
       const token = localStorage.getItem('token');
       const isEdit = Boolean(editingId);
       const url = isEdit
-        ? `http://localhost:5000/api/policies/${encodeURIComponent(editingId)}`
-        : 'http://localhost:5000/api/policies';
+        ? `/api/policies/${encodeURIComponent(editingId)}`
+        : '/api/policies';
 
       const response = await fetch(url, {
         method: isEdit ? 'PUT' : 'POST',
@@ -135,7 +135,7 @@ export default function PolicyManagementPanel({
     try {
       const token = localStorage.getItem('token');
       const response = await fetch(
-        `http://localhost:5000/api/policies/${encodeURIComponent(policy.id)}`,
+        `/api/policies/${encodeURIComponent(policy.id)}`,
         {
           method: 'DELETE',
           headers: token ? { Authorization: `Bearer ${token}` } : {}

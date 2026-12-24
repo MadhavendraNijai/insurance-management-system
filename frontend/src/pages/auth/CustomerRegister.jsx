@@ -30,7 +30,7 @@ export default function CustomerRegister() {
     };
 
     try {
-      await axios.post('http://127.0.0.1:5000/api/auth/register', customerData);
+      await axios.post('/api/auth/register', customerData);
 
       navigate('/customer-login', { 
         state: { message: 'Registration successful! Please log in with your credentials.' } 
