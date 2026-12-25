@@ -21,6 +21,10 @@
       "dest": "/frontend/assets/$1"
     },
     {
+      "src": "/policies/(.*)",
+      "dest": "/frontend/policies/$1"
+    },
+    {
       "src": "/([^/]+\\.[^/]+)",
       "dest": "/frontend/$1"
     },
