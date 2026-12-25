@@ -1,5 +1,21 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Plus, Edit, Trash2, X, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, Plus, Edit, Trash2, X, CheckCircle2, Image as ImageIcon } from 'lucide-react';
+
+const CATEGORY_DEFAULT_IMAGES = {
+  HEALTH: '/policies/health.svg',
+  AUTO: '/policies/auto.svg',
+  LIFE: '/policies/life.svg',
+  PROPERTY: '/policies/property.svg'
+};
+
+const getPolicyImage = (policy) => {
+  const key = String(policy?.category || '').trim().toUpperCase();
+  const fallback = CATEGORY_DEFAULT_IMAGES[key] || '/policies/health.svg';
+  if (policy?.imageUrl && String(policy.imageUrl).trim() !== '' && !String(policy.imageUrl).endsWith('.png')) {
+    return policy.imageUrl;
+  }
+  return fallback;
+};
 
 const BADGE_PRESETS = [
   { label: 'Rose (Popular / New)', value: 'bg-rose-950/80 text-rose-400 border-rose-800/50' },
@@ -17,6 +33,7 @@ const EMPTY_FORM = {
   coverage: '',
   badge: 'NEW',
   badgeColor: BADGE_PRESETS[0].value,
+  imageUrl: '',
   featuresText: ''
 };
 
@@ -63,6 +80,7 @@ export default function PolicyManagementPanel({
       coverage: policy.coverage,
       badge: policy.badge || 'NEW',
       badgeColor: policy.badgeColor || BADGE_PRESETS[0].value,
+      imageUrl: policy.imageUrl || '',
       featuresText: Array.isArray(policy.features) ? policy.features.join('\n') : ''
     });
     setIsModalOpen(true);
@@ -85,6 +103,7 @@ export default function PolicyManagementPanel({
       coverage: formData.coverage.trim(),
       badge: (formData.badge || 'NEW').trim().toUpperCase(),
       badgeColor: formData.badgeColor,
+      imageUrl: formData.imageUrl.trim(),
       features
     };
 
@@ -225,62 +244,81 @@ export default function PolicyManagementPanel({
             {filteredPolicies.map((policy) => (
               <div
                 key={policy.id}
-                className="bg-slate-900 border border-slate-800 hover:border-blue-500/40 rounded-2xl p-6 flex flex-col justify-between transition duration-200 shadow-xl"
+                className="bg-slate-900 border border-slate-800 hover:border-blue-500/40 rounded-2xl overflow-hidden flex flex-col justify-between transition duration-200 shadow-xl group"
               >
                 <div>
-                  <div className="flex justify-between items-center gap-2 mb-4">
-                    <span className="text-[10px] font-black uppercase bg-slate-800 text-slate-300 px-3 py-1 rounded-md border border-slate-700">
-                      {policy.category}
-                    </span>
-                    <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-md border ${policy.badgeColor}`}>
-                      {policy.badge}
-                    </span>
+                  {/* POLICY IMAGE SECTION */}
+                  <div className="relative h-40 w-full bg-slate-950 overflow-hidden border-b border-slate-800/80">
+                    <img
+                      src={getPolicyImage(policy)}
+                      alt={policy.title}
+                      onError={(e) => {
+                        const fallback = CATEGORY_DEFAULT_IMAGES[(policy.category || '').toUpperCase()] || '/policies/health.svg';
+                        if (!e.currentTarget.src.endsWith(fallback)) {
+                          e.currentTarget.src = fallback;
+                        }
+                      }}
+                      className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/20 to-transparent" />
+                    <div className="absolute top-3 left-3 right-3 flex justify-between items-center gap-2">
+                      <span className="text-[10px] font-black uppercase bg-slate-950/85 backdrop-blur-sm text-slate-200 px-3 py-1 rounded-md border border-slate-700/80">
+                        {policy.category}
+                      </span>
+                      <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-md border backdrop-blur-sm ${policy.badgeColor}`}>
+                        {policy.badge}
+                      </span>
+                    </div>
                   </div>
 
-                  <h4 className="text-lg font-bold text-white leading-snug">{policy.title}</h4>
-                  <p className="text-[11px] font-mono text-blue-400 mt-1">ID: {policy.id}</p>
+                  <div className="p-6 pb-0">
+                    <h4 className="text-lg font-bold text-white leading-snug">{policy.title}</h4>
+                    <p className="text-[11px] font-mono text-blue-400 mt-1">ID: {policy.id}</p>
 
-                  <div className="bg-slate-950 p-4 rounded-xl my-4 border border-slate-800 flex justify-between items-center">
-                    <div>
-                      <p className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Premium</p>
-                      <p className="text-xl font-black text-amber-400 mt-0.5">{policy.premium}</p>
+                    <div className="bg-slate-950 p-4 rounded-xl my-4 border border-slate-800 flex justify-between items-center">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Premium</p>
+                        <p className="text-xl font-black text-amber-400 mt-0.5">{policy.premium}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Sum Insured</p>
+                        <p className="text-base font-bold text-white mt-0.5">{policy.coverage}</p>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <p className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Sum Insured</p>
-                      <p className="text-base font-bold text-white mt-0.5">{policy.coverage}</p>
-                    </div>
+
+                    {Array.isArray(policy.features) && policy.features.length > 0 && (
+                      <ul className="space-y-2 mb-5">
+                        {policy.features.map((feat, i) => (
+                          <li
+                            key={`${policy.id}-feat-${i}`}
+                            className="flex items-center gap-2 text-xs text-slate-300"
+                          >
+                            <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
-
-                  {Array.isArray(policy.features) && policy.features.length > 0 && (
-                    <ul className="space-y-2 mb-5">
-                      {policy.features.map((feat, i) => (
-                        <li
-                          key={`${policy.id}-feat-${i}`}
-                          className="flex items-center gap-2 text-xs text-slate-300"
-                        >
-                          <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
                 </div>
 
                 {canManage && (
-                  <div className="flex items-center gap-2 pt-4 border-t border-slate-800">
-                    <button
-                      onClick={() => openEditModal(policy)}
-                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white text-xs font-semibold transition cursor-pointer"
-                    >
-                      <Edit size={14} /> Edit Card
-                    </button>
-                    <button
-                      onClick={() => handleDelete(policy)}
-                      className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white text-xs font-semibold transition cursor-pointer"
-                      title="Delete Policy"
-                    >
-                      <Trash2 size={14} /> Delete
-                    </button>
+                  <div className="px-6 pb-6">
+                    <div className="flex items-center gap-2 pt-4 border-t border-slate-800">
+                      <button
+                        onClick={() => openEditModal(policy)}
+                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white text-xs font-semibold transition cursor-pointer"
+                      >
+                        <Edit size={14} /> Edit Card
+                      </button>
+                      <button
+                        onClick={() => handleDelete(policy)}
+                        className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white text-xs font-semibold transition cursor-pointer"
+                        title="Delete Policy"
+                      >
+                        <Trash2 size={14} /> Delete
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -398,6 +436,38 @@ export default function PolicyManagementPanel({
                       </option>
                     ))}
                   </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">
+                  Card Image URL <span className="text-slate-500 normal-case font-normal">(optional — defaults to category banner)</span>
+                </label>
+                <div className="relative">
+                  <ImageIcon size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                  <input
+                    type="text"
+                    value={formData.imageUrl}
+                    onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
+                    placeholder="https://... or /policies/health.svg"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div className="mt-2.5 h-24 w-full rounded-xl overflow-hidden border border-slate-800 bg-slate-950 relative">
+                  <img
+                    src={formData.imageUrl.trim() || CATEGORY_DEFAULT_IMAGES[formData.category] || '/policies/health.svg'}
+                    alt="Policy card preview"
+                    onError={(e) => {
+                      const fallback = CATEGORY_DEFAULT_IMAGES[formData.category] || '/policies/health.svg';
+                      if (!e.currentTarget.src.endsWith(fallback)) {
+                        e.currentTarget.src = fallback;
+                      }
+                    }}
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute bottom-1.5 right-2 text-[10px] font-semibold bg-slate-950/80 text-slate-300 px-2 py-0.5 rounded border border-slate-800">
+                    Preview
+                  </span>
                 </div>
               </div>
 

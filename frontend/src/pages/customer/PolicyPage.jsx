@@ -204,55 +204,81 @@ export default function PolicyPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredPolicies.map((policy) => (
-            <div
-              key={policy.id}
-              className="bg-[#0b1120] border border-slate-800/80 hover:border-amber-500/40 rounded-2xl p-6 flex flex-col justify-between transition duration-300 group shadow-xl"
-            >
-              <div>
-                <div className="flex justify-between items-center mb-4">
-                  <span className="text-[10px] font-black uppercase bg-[#1e293b] text-slate-300 px-3 py-1 rounded-md border border-slate-700/50">
-                    {policy.category}
-                  </span>
-                  <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-md border ${policy.badgeColor}`}>
-                    {policy.badge}
-                  </span>
-                </div>
+          {filteredPolicies.map((policy) => {
+            const categoryKey = (policy.category || '').toUpperCase();
+            const fallbackImage = `/policies/${['HEALTH', 'AUTO', 'LIFE', 'PROPERTY'].includes(categoryKey) ? categoryKey.toLowerCase() : 'health'}.svg`;
+            const cardImage = policy.imageUrl && policy.imageUrl.trim() !== '' && !policy.imageUrl.endsWith('.png')
+              ? policy.imageUrl
+              : fallbackImage;
 
-                <h3 className="text-xl font-bold text-white group-hover:text-amber-400 transition">
-                  {policy.title}
-                </h3>
-                <p className="text-[11px] text-slate-500 mt-1">ID: {policy.id}</p>
-
-                <div className="bg-[#060a17] p-4 rounded-xl my-5 border border-slate-800/80 flex justify-between items-center">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">MONTHLY PREMIUM</p>
-                    <p className="text-2xl font-black text-amber-400 mt-0.5">{policy.premium}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">SUM INSURED</p>
-                    <p className="text-lg font-bold text-white mt-0.5">{policy.coverage}</p>
-                  </div>
-                </div>
-
-                <ul className="space-y-2.5 mb-6">
-                  {policy.features.map((feature, i) => (
-                    <li key={i} className="flex items-center gap-2.5 text-xs text-slate-300">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <button
-                onClick={() => handleApplyClick(policy)}
-                className="w-full bg-[#111c35] hover:bg-amber-500 hover:text-slate-950 text-white font-bold py-3 rounded-xl transition flex items-center justify-center gap-2 text-xs uppercase tracking-wider border border-slate-800 hover:border-amber-500 cursor-pointer"
+            return (
+              <div
+                key={policy.id}
+                className="bg-[#0b1120] border border-slate-800/80 hover:border-amber-500/40 rounded-2xl overflow-hidden flex flex-col justify-between transition duration-300 group shadow-xl"
               >
-                Apply Scheme <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          ))}
+                <div>
+                  {/* POLICY IMAGE SECTION */}
+                  <div className="relative h-44 w-full bg-[#060a17] overflow-hidden border-b border-slate-800/80">
+                    <img
+                      src={cardImage}
+                      alt={policy.title}
+                      onError={(e) => {
+                        if (!e.currentTarget.src.endsWith(fallbackImage)) {
+                          e.currentTarget.src = fallbackImage;
+                        }
+                      }}
+                      className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0b1120] via-[#0b1120]/20 to-transparent" />
+                    <div className="absolute top-3 left-3 right-3 flex justify-between items-center gap-2">
+                      <span className="text-[10px] font-black uppercase bg-[#070b19]/85 backdrop-blur-sm text-slate-200 px-3 py-1 rounded-md border border-slate-700/70">
+                        {policy.category}
+                      </span>
+                      <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-md border backdrop-blur-sm ${policy.badgeColor}`}>
+                        {policy.badge}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-6 pb-0">
+                    <h3 className="text-xl font-bold text-white group-hover:text-amber-400 transition">
+                      {policy.title}
+                    </h3>
+                    <p className="text-[11px] text-slate-500 mt-1">ID: {policy.id}</p>
+
+                    <div className="bg-[#060a17] p-4 rounded-xl my-5 border border-slate-800/80 flex justify-between items-center">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">MONTHLY PREMIUM</p>
+                        <p className="text-2xl font-black text-amber-400 mt-0.5">{policy.premium}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">SUM INSURED</p>
+                        <p className="text-lg font-bold text-white mt-0.5">{policy.coverage}</p>
+                      </div>
+                    </div>
+
+                    <ul className="space-y-2.5 mb-6">
+                      {policy.features.map((feature, i) => (
+                        <li key={i} className="flex items-center gap-2.5 text-xs text-slate-300">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                          <span>{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="px-6 pb-6">
+                  <button
+                    onClick={() => handleApplyClick(policy)}
+                    className="w-full bg-[#111c35] hover:bg-amber-500 hover:text-slate-950 text-white font-bold py-3 rounded-xl transition flex items-center justify-center gap-2 text-xs uppercase tracking-wider border border-slate-800 hover:border-amber-500 cursor-pointer"
+                  >
+                    Apply Scheme <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </main>
 

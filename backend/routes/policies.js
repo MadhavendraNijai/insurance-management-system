@@ -5,10 +5,10 @@ const pool = require('../db');
 const DEFAULT_BADGE_COLOR = 'bg-rose-950/80 text-rose-400 border-rose-800/50';
 
 const CATEGORY_DEFAULT_IMAGES = {
-  HEALTH: '/policies/health.png',
-  AUTO: '/policies/auto.png',
-  LIFE: '/policies/life.png',
-  PROPERTY: '/policies/property.png'
+  HEALTH: '/policies/health.svg',
+  AUTO: '/policies/auto.svg',
+  LIFE: '/policies/life.svg',
+  PROPERTY: '/policies/property.svg'
 };
 
 const resolveImageUrl = (category, imageUrl) => {
@@ -16,7 +16,7 @@ const resolveImageUrl = (category, imageUrl) => {
     return String(imageUrl).trim();
   }
   const key = String(category || '').trim().toUpperCase();
-  return CATEGORY_DEFAULT_IMAGES[key] || '/policies/health.png';
+  return CATEGORY_DEFAULT_IMAGES[key] || '/policies/health.svg';
 };
 
 const formatPolicy = (row) => ({

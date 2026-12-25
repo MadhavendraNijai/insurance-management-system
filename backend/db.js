@@ -1,9 +1,12 @@
 const { Pool } = require('pg');
 
-const pool = process.env.DATABASE_URL
+const databaseUrl = process.env.DATABASE_URL;
+const isLocalDbUrl = databaseUrl && /localhost|127\.0\.0\.1/i.test(databaseUrl);
+
+const pool = databaseUrl
   ? new Pool({
-      connectionString: process.env.DATABASE_URL,
-      ssl: { rejectUnauthorized: false },
+      connectionString: databaseUrl,
+      ...(isLocalDbUrl ? {} : { ssl: { rejectUnauthorized: false } }),
     })
   : new Pool({
       user: process.env.DB_USER || 'postgres',
