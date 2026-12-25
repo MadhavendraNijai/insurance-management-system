@@ -28,7 +28,7 @@ import PolicyManagementPanel from '../../components/PolicyManagementPanel';
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('Dashboard');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true));
   const [searchTerm, setSearchTerm] = useState('');
   const [notification, setNotification] = useState('');
 
@@ -386,10 +386,17 @@ const AdminDashboard = () => {
   ];
 
   return (
-    <div className="flex h-screen bg-slate-950 text-slate-100 font-sans relative">
-      
+    <div className="flex h-screen bg-slate-950 text-slate-100 font-sans relative overflow-x-hidden">
+      {/* MOBILE SIDEBAR BACKDROP */}
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 z-30 md:hidden"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
+
       {/* SIDEBAR */}
-      <aside className={`${isSidebarOpen ? 'w-64' : 'w-20'} bg-slate-900 border-r border-slate-800 transition-all duration-300 flex flex-col justify-between z-20`}>
+      <aside className={`fixed inset-y-0 left-0 z-40 md:static ${isSidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full md:translate-x-0 md:w-20 w-64'} bg-slate-900 border-r border-slate-800 transition-all duration-300 flex flex-col justify-between`}>
         <div>
           <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800">
             <div className="flex items-center gap-3 overflow-hidden">
@@ -402,7 +409,7 @@ const AdminDashboard = () => {
                 </span>
               )}
             </div>
-            <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition">
+            <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition cursor-pointer">
               {isSidebarOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
           </div>
@@ -414,7 +421,10 @@ const AdminDashboard = () => {
               return (
                 <button
                   key={item.name}
-                  onClick={() => setActiveTab(item.name)}
+                  onClick={() => {
+                    setActiveTab(item.name);
+                    if (window.innerWidth < 768) setIsSidebarOpen(false);
+                  }}
                   className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
                     isActive ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
                   }`}
@@ -455,10 +465,17 @@ const AdminDashboard = () => {
       </aside>
 
       {/* MAIN CONTENT AREA */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-16 bg-slate-900/50 border-b border-slate-800 flex items-center justify-between px-6 backdrop-blur-md">
-          <div className="flex items-center gap-4 w-96">
-            <div className="relative w-full">
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+        <header className="h-16 bg-slate-900/50 border-b border-slate-800 flex items-center justify-between gap-3 px-4 sm:px-6 backdrop-blur-md">
+          <div className="flex items-center gap-3 flex-1 max-w-md min-w-0">
+            <button
+              onClick={() => setIsSidebarOpen(true)}
+              className="md:hidden p-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white shrink-0 cursor-pointer"
+              aria-label="Open menu"
+            >
+              <Menu size={18} />
+            </button>
+            <div className="relative w-full min-w-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
               <input
                 type="text"
@@ -469,7 +486,7 @@ const AdminDashboard = () => {
               />
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button className="relative p-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition">
               <Bell size={18} />
               <span className="absolute top-1 right-1 w-2 h-2 bg-blue-500 rounded-full animate-pulse"></span>
@@ -477,18 +494,18 @@ const AdminDashboard = () => {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-6 space-y-6">
-          <div className="flex justify-between items-center">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
             <div>
-              <h1 className="text-2xl font-bold text-white">{activeTab}</h1>
-              <p className="text-sm text-slate-400">
+              <h1 className="text-xl sm:text-2xl font-bold text-white">{activeTab}</h1>
+              <p className="text-xs sm:text-sm text-slate-400">
                 {activeTab === 'Agents' ? 'Manage authorized insurance agents who have access to the Agent Dashboard.' : 'Manage records and profiles.'}
               </p>
             </div>
             {['Customers', 'Agents', 'Employees'].includes(activeTab) && (
               <button 
                 onClick={() => setIsModalOpen(true)}
-                className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-lg shadow-blue-600/20 flex items-center gap-2 cursor-pointer"
+                className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
               >
                 <Plus size={16} /> Add {activeTab.slice(0, -1)}
               </button>
@@ -671,26 +688,28 @@ const AdminDashboard = () => {
 
           {activeTab === 'Employees' && (
             <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
-              <table className="w-full text-left text-sm text-slate-300">
-                <thead className="bg-slate-950/60 text-slate-400 uppercase text-xs border-b border-slate-800">
-                  <tr>
-                    <th className="py-3.5 px-4">Employee ID</th>
-                    <th className="py-3.5 px-4">Name</th>
-                    <th className="py-3.5 px-4">Email</th>
-                    <th className="py-3.5 px-4 text-center">Role</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {filteredEmployees.map(emp => (
-                    <tr key={emp.id} className="hover:bg-slate-800/40">
-                      <td className="py-4 px-4 font-mono text-blue-400">EMP-{emp.id}</td>
-                      <td className="py-4 px-4 font-semibold text-white">{emp.name}</td>
-                      <td className="py-4 px-4 text-xs text-slate-300">{emp.email}</td>
-                      <td className="py-4 px-4 text-center"><span className="bg-slate-800 px-2.5 py-1 rounded-full text-xs text-purple-300">{emp.role}</span></td>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm text-slate-300">
+                  <thead className="bg-slate-950/60 text-slate-400 uppercase text-xs border-b border-slate-800">
+                    <tr>
+                      <th className="py-3.5 px-4">Employee ID</th>
+                      <th className="py-3.5 px-4">Name</th>
+                      <th className="py-3.5 px-4">Email</th>
+                      <th className="py-3.5 px-4 text-center">Role</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {filteredEmployees.map(emp => (
+                      <tr key={emp.id} className="hover:bg-slate-800/40">
+                        <td className="py-4 px-4 font-mono text-blue-400 whitespace-nowrap">EMP-{emp.id}</td>
+                        <td className="py-4 px-4 font-semibold text-white whitespace-nowrap">{emp.name}</td>
+                        <td className="py-4 px-4 text-xs text-slate-300">{emp.email}</td>
+                        <td className="py-4 px-4 text-center"><span className="bg-slate-800 px-2.5 py-1 rounded-full text-xs text-purple-300">{emp.role}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 

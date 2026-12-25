@@ -28,7 +28,7 @@ import PolicyManagementPanel from '../../components/PolicyManagementPanel';
 const AgentDashboard = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('Dashboard');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true));
   const [searchTerm, setSearchTerm] = useState('');
   const [notification, setNotification] = useState('');
 
@@ -234,10 +234,17 @@ const AgentDashboard = () => {
   ];
 
   return (
-    <div className="flex h-screen bg-slate-950 text-slate-100 font-sans relative">
-      
+    <div className="flex h-screen bg-slate-950 text-slate-100 font-sans relative overflow-x-hidden">
+      {/* MOBILE SIDEBAR BACKDROP */}
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 z-30 md:hidden"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
+
       {/* SIDEBAR */}
-      <aside className={`${isSidebarOpen ? 'w-64' : 'w-20'} bg-slate-900 border-r border-slate-800 transition-all duration-300 flex flex-col justify-between z-20`}>
+      <aside className={`fixed inset-y-0 left-0 z-40 md:static ${isSidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full md:translate-x-0 md:w-20 w-64'} bg-slate-900 border-r border-slate-800 transition-all duration-300 flex flex-col justify-between`}>
         <div>
           <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800">
             <div className="flex items-center gap-3 overflow-hidden">
@@ -246,7 +253,7 @@ const AgentDashboard = () => {
               </div>
               {isSidebarOpen && <span className="font-bold text-lg tracking-wider text-white">POLICY<span className="text-blue-500">NEST</span></span>}
             </div>
-            <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition">
+            <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition cursor-pointer">
               {isSidebarOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
           </div>
@@ -258,7 +265,10 @@ const AgentDashboard = () => {
               return (
                 <button
                   key={item.name}
-                  onClick={() => setActiveTab(item.name)}
+                  onClick={() => {
+                    setActiveTab(item.name);
+                    if (window.innerWidth < 768) setIsSidebarOpen(false);
+                  }}
                   className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
                     isActive ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
                   }`}
@@ -299,11 +309,18 @@ const AgentDashboard = () => {
       </aside>
 
       {/* MAIN CONTENT AREA */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         
-        <header className="h-16 bg-slate-900/50 border-b border-slate-800 flex items-center justify-between px-6 backdrop-blur-md">
-          <div className="flex items-center gap-4 w-96">
-            <div className="relative w-full">
+        <header className="h-16 bg-slate-900/50 border-b border-slate-800 flex items-center justify-between gap-3 px-4 sm:px-6 backdrop-blur-md">
+          <div className="flex items-center gap-3 flex-1 max-w-md min-w-0">
+            <button
+              onClick={() => setIsSidebarOpen(true)}
+              className="md:hidden p-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white shrink-0 cursor-pointer"
+              aria-label="Open menu"
+            >
+              <Menu size={18} />
+            </button>
+            <div className="relative w-full min-w-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
               <input
                 type="text"
@@ -323,16 +340,16 @@ const AgentDashboard = () => {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-6 space-y-6">
-          <div className="flex justify-between items-center">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
             <div>
-              <h1 className="text-2xl font-bold text-white">Agent Control: {activeTab}</h1>
-              <p className="text-sm text-slate-400">Add, fully modify, or remove customer accounts and associated records.</p>
+              <h1 className="text-xl sm:text-2xl font-bold text-white">Agent Control: {activeTab}</h1>
+              <p className="text-xs sm:text-sm text-slate-400">Add, fully modify, or remove customer accounts and associated records.</p>
             </div>
             {activeTab === 'Customers' && (
               <button 
                 onClick={openAddModal}
-                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-lg shadow-blue-600/30 transition cursor-pointer"
+                className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-lg shadow-blue-600/30 transition cursor-pointer w-full sm:w-auto"
               >
                 <UserPlus size={16} /> Add Customer
               </button>

@@ -71,7 +71,7 @@ export default function CustomerIndex() {
       <CustomerNavbar />
 
       {/* 2. HERO BANNER SECTION */}
-      <section id="home" className="relative flex-1 flex items-center justify-center px-8 py-16 bg-gradient-to-br from-[#070b19] via-[#0c142c] to-[#070b19] overflow-hidden border-b border-slate-800/50">
+      <section id="home" className="relative flex-1 flex items-center justify-center px-4 sm:px-8 py-10 sm:py-16 bg-gradient-to-br from-[#070b19] via-[#0c142c] to-[#070b19] overflow-hidden border-b border-slate-800/50">
         <div className="absolute -top-24 -left-24 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl" />
         <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl" />
 
@@ -101,12 +101,12 @@ export default function CustomerIndex() {
           </div>
 
           {/* Center Column: Visual Graphic Banner */}
-          <div className="lg:col-span-6 flex flex-col items-center text-center space-y-6">
+          <div className="lg:col-span-6 flex flex-col items-center text-center space-y-5 sm:space-y-6">
             <div className="relative">
-              <Shield className="w-48 h-48 text-amber-400 drop-shadow-[0_0_35px_rgba(251,191,36,0.3)] stroke-[1.5]" />
+              <Shield className="w-28 h-28 sm:w-40 sm:h-40 md:w-48 md:h-48 text-amber-400 drop-shadow-[0_0_35px_rgba(251,191,36,0.3)] stroke-[1.5]" />
             </div>
             <div>
-              <h1 className="text-4xl md:text-5xl font-black tracking-tight text-white uppercase">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white uppercase">
                 SECURE YOUR FUTURE WITH <span className="text-amber-400">POLICYNEST</span>
               </h1>
               <p className="text-slate-400 text-sm max-w-lg mt-3 leading-relaxed">
@@ -122,12 +122,12 @@ export default function CustomerIndex() {
           </div>
 
           {/* Right Column: Features List */}
-          <div className="lg:col-span-3 space-y-6 text-right lg:text-left">
+          <div className="lg:col-span-3 space-y-6 text-left">
             <span className="bg-rose-600 text-white font-black text-xs uppercase px-3 py-1 rounded tracking-wider inline-block">
               NEW SERIES 2026
             </span>
             <ul className="space-y-3 text-xs font-semibold text-slate-300">
-              <li className="flex items-center gap-2 justify-end lg:justify-start">
+              <li className="flex items-center gap-2 justify-start">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" /> CASHLESS HOSPITALIZATION
               </li>
               <li className="flex items-center gap-2 justify-end lg:justify-start">

@@ -51,13 +51,13 @@ export default function CustomerDashboard() {
     <div className="min-h-screen bg-[#070b19] text-white font-sans flex flex-col justify-between">
       <CustomerNavbar />
 
-      <main className="max-w-7xl mx-auto px-6 py-10 w-full space-y-8 flex-1">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-10 w-full space-y-6 sm:space-y-8 flex-1">
         {/* DASHBOARD HEADER */}
         <div>
           <span className="bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[11px] font-black uppercase px-3 py-1 rounded-full tracking-wider inline-flex items-center gap-1.5 mb-2">
             <ShieldCheck className="w-3.5 h-3.5" /> Customer Portal
           </span>
-          <h1 className="text-3xl font-black uppercase tracking-tight text-white">
+          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white">
             MY <span className="text-amber-400">APPLICATIONS & CLAIMS</span>
           </h1>
           <p className="text-slate-400 text-xs mt-1">
